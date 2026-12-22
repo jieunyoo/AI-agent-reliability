@@ -18,9 +18,28 @@
 
 ## Overview
 
-This experiment evaluates whether a locally hosted large language model (LLM) can interpret natural-language business questions, retrieve relevant information using external tools, perform calculations, and return correct structured answers. The objective is to distinguish failures in information retrieval, tool selection, arithmetic planning, tool execution, and final-response generation.
+This experiment evaluates whether a locally hosted large language model (LLM) can interpret natural-language business questions, retrieve information using external tools, perform calculations, and return correct answers. The objective is to understand how reliably an AI agent makes decisions and identify where failures occur.
 
-The agent is implemented directly in Python without an orchestration framework. No fine-tuning or cloud inference is required.
+The agent is implemented directly in Python, with custom logic for managing LLM interactions, tool execution, and multi-step decision-making, rather than relying on a prebuilt agent framework.
+
+The responsibilities are divided between the LLM and the Python application as follows:
+
+The LLM is responsible for:
+- Understanding the user's question.
+- Selecting the appropriate tools and generating their inputs.
+- Determining whether additional information or calculations are needed.
+- Interpreting tool results and generating the final answer.
+  
+The Python application is responsible for:
+- Providing the available tools to the LLM.
+- Validating and executing requested functions.
+- Retrieving information through SQL queries against a SQLite database.
+- Performing calculations using a deterministic calculator.
+- Returning tool results to the LLM and managing the overall workflow.
+  
+This architecture allows the LLM to make independent decisions while maintaining programmatic control over execution. Final answers are evaluated against independently calculated ground-truth values, and all tool interactions are recorded for performance evaluation and failure analysis.
+
+The entire system is developed and executed locally using open-source tools and a locally hosted LLM, demonstrating a cost-efficient approach to AI agent development without reliance on cloud infrastructure or paid inference APIs.
 
 ## Experimental setup
 
@@ -96,9 +115,9 @@ Natural-language question
   Automated evaluation against ground truth
 ```
 
-Independent tool calls may be requested in the same model turn. A dependent calculation should be requested after the necessary tool results have been returned. The reference-plan audit checks this ordering without intervening in the agent's decisions.
+The LLM can request multiple pieces of information at once. If a calculation requires information from the database, the LLM must first receive the relevant data. The python code records these interactions and checks afterward whether the LLM performed the steps in the correct order, without correcting its decisions during execution.
 
-The tool executor validates argument types and allowed values, uses parameterized SQL, and restricts arithmetic to explicitly supported operations. The model cannot execute arbitrary SQL, shell commands, or Python expressions through these tools.
+For security and reliability, the Python application checks the LLM’s requests before executing them. Database access is restricted to predefined SQL queries, and the calculator supports only approved arithmetic operations. This prevents the LLM from executing arbitrary SQL commands, system commands, or Python code through the available tools.
 
 ### System prompt
 
@@ -125,7 +144,7 @@ No explicit solution steps or arithmetic instructions are embedded in individual
 | Q09 | Which generated more revenue in October 2026, headphones or monitors? | Comparison | Monitor |
 | Q10 | What was the total revenue from September through November 2026? | Addition | 44235 |
 
-The evaluator interprets changes as the later value minus the earlier value. Each question is evaluated in a fresh conversation. The model does not receive the expected answer or reference solution plan.
+Each question is evaluated in a fresh conversation. The model does not receive the expected answer or reference solution plan.
 
 ## Results
 
