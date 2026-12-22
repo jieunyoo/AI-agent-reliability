@@ -1,5 +1,11 @@
 # AI-agent-reliability
 
+## Project Overview
+
+This project explores how to build a reliable AI agent from the ground up using a locally hosted large language model. I developed a Python-based agent that interprets natural-language business questions, interacts with a SQLite database, selects computational tools, and generates structured answers. Rather than relying on a prebuilt agent framework, I implemented the underlying workflow myself, developing practical skills in LLM orchestration, function calling, REST API integration, SQL, input validation, and automated evaluation.
+
+After identifying systematic weaknesses in the agent’s arithmetic reasoning, I designed and evaluated targeted improvements through prompt engineering and tool design. These improvements increased answer accuracy from 86% to 99%, with 100% accuracy on a small independent validation dataset, without modifying the model’s weights. The project combines AI development, software engineering, and experimental research, demonstrating how systematic failure analysis and controlled experimentation can improve AI system reliability. The entire system runs locally without dependence on paid inference APIs or cloud infrastructure.
+
 ## Technical Skills & Technologies
 
 | Category | Technologies and Skills |
@@ -253,3 +259,40 @@ For example, when calculating the change in mouse sales from September (66 units
 - Providing a calculator did not guarantee that the agent used it; 33 of 44 arithmetic questions were answered without invoking it.
 - Correct tool execution did not guarantee correct arithmetic planning or final answers.
 - Some questions prompted unnecessary retrieval of intermediate months, highlighting a potential limitation in interpreting time intervals.
+
+# Experiment 2 — Improving AI Agent Reliability Through Tool Design
+
+## Motivation
+
+Experiment 1 established that the AI agent could retrieve information from a database reliably but struggled with arithmetic reasoning, particularly when calculating decreases. Expanding the benchmark to 100 questions revealed that providing a calculator alone did not guarantee correct tool selection or arithmetic execution.
+
+This experiment addresses those limitations through prompt engineering and improved tool design rather than model fine-tuning.
+
+## Approach
+
+Three configurations were compared using the same underlying LLM, database, and benchmark:
+
+- **Baseline:** The original agent with its existing database and calculator tools.
+- **Prompt engineering:** Clarified how increases and decreases should be reported.
+- **Tool design:** Introduced a specialized `net_change` function that combines database retrieval and arithmetic in a single tool.
+
+The LLM independently decides which tools to use, while Python validates requests and performs the calculations. The new tool reduces the opportunity for incorrect subtraction order and unnecessary data retrieval.
+
+## Results
+
+| Configuration | Answer accuracy |
+|---|---:|
+| Original agent | 86% |
+| Improved prompt | 93% |
+| Improved tool design | **99%** |
+
+The improved tool design resolved every original subtraction error and reduced execution time. To test whether these improvements extended to unfamiliar data, the original and improved agents were also evaluated on 20 unseen questions using a new synthetic dataset. Accuracy increased from **65% to 100%** on this independent validation set.
+
+One new error remained in the original benchmark: the agent retrieved the correct information but bypassed the calculator and produced an incorrect sum. This illustrates why consistent tool utilization remains important.
+
+## Project conclusion
+
+The project progressed from building a functional AI agent to identifying its weaknesses through quantitative evaluation, developing targeted solutions, and validating those improvements on unseen questions.
+
+The results demonstrate that improved tool design and deterministic computation can substantially enhance AI agent reliability without retraining the model. Although the synthetic benchmark is limited in scope, the study provides a practical example of how controlled experimentation and software engineering can improve AI systems.
+
