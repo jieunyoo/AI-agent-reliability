@@ -198,3 +198,58 @@ Both addition questions were answered correctly without invoking the calculator,
 
 These results motivate evaluating tool utilization, validation, and recovery independently from final-answer accuracy. The pilot is small, synthetic, and uses a fixed database; the results are descriptive rather than a general reliability guarantee.
 
+# Experiment 1 Extended (100 Questions)
+
+## Objective
+
+Evaluate the reliability of a locally hosted AI agent across 100 natural-language business questions, focusing on information retrieval, tool selection, arithmetic reasoning, and final-answer accuracy.
+
+The agent uses a custom Python workflow, Qwen3-4B Instruct through Ollama, a read-only SQLite database, and a deterministic calculator. The system runs locally on consumer hardware without paid inference APIs or cloud infrastructure.
+
+## Experimental setup
+
+The benchmark uses 48 synthetic sales transactions covering four products and three months. The LLM selects predefined tools and generates their inputs, while Python validates and executes the requested functions. Final answers are compared against independently calculated ground truth.
+
+| Parameter | Configuration |
+|---|---|
+| Model | Qwen3-4B Instruct |
+| Available tools | Three database tools and one calculator |
+| Questions | 100 |
+| Revenue / units questions | 50 / 50 |
+| Positive / negative subtraction answers | 12 / 12 |
+| Temperature | 0 |
+| Random seed | 3407 |
+
+## Results
+
+| Task | Correct | Accuracy |
+|---|---:|---:|
+| Monthly retrieval | 6/6 | 100% |
+| Product retrieval | 24/24 | 100% |
+| Ranking | 6/6 | 100% |
+| Addition | 20/20 | 100% |
+| Comparison | 20/20 | 100% |
+| Subtraction | 10/24 | 41.7% |
+| **Overall** | **86/100** | **86%** |
+
+## Failure analysis
+
+All 14 incorrect answers occurred in subtraction tasks.
+
+| Failure type | Count |
+|---|---:|
+| Incorrect sign | 8 |
+| Returned the final month's value instead of the change | 2 |
+| Incorrect arithmetic operation | 2 |
+| Other incorrect arithmetic result | 2 |
+
+The model answered 10 of 12 positive-difference questions correctly (83.3%), but none of the 12 negative-difference questions correctly (0%).
+
+For example, when calculating the change in mouse sales from September (66 units) to October (28 units), the LLM invoked the calculator with operands `[66, 28]`, returning 38 instead of -38. The calculator worked correctly; the model selected the wrong operand order.
+
+## Key findings
+
+- The agent retrieved all required database information and generated valid JSON for every question.
+- Providing a calculator did not guarantee that the agent used it; 33 of 44 arithmetic questions were answered without invoking it.
+- Correct tool execution did not guarantee correct arithmetic planning or final answers.
+- Some questions prompted unnecessary retrieval of intermediate months, highlighting a potential limitation in interpreting time intervals.
